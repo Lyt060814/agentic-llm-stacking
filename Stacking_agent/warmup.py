@@ -4,6 +4,7 @@ from .tools import *
 import random
 import json
 import time
+import copy
 from tqdm import tqdm
 import concurrent.futures
 from sklearn.metrics import f1_score
@@ -34,7 +35,8 @@ class Warmup:
 
     def test(self,tool=[],wo_agent=False):
         agent = Agent(tool)
-        sample_data = self.sample_data
+        # Create a deep copy to avoid race condition in concurrent execution
+        sample_data = copy.deepcopy(self.sample_data)
         score = 0
         if self.task in ['Molecule_Design', 'Molecule_captioning']:
             for index,i in enumerate(sample_data):
