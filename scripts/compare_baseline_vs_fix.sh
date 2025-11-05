@@ -23,7 +23,7 @@ TASK="Molecule_captioning"
 TOOLS="['SMILES2Description','TextChemT5']"
 TOP_N=5
 TOOL_NUMBER=2
-TRAIN_DATA_NUMBER=100
+TRAIN_DATA_NUMBER=20
 
 RESULT_DIR="Result/Stacking/${TASK}"
 LOG_DIR="log"
