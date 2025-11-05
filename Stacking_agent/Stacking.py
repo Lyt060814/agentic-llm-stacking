@@ -5,6 +5,7 @@ from .tools import *
 import random
 import json
 import time
+import copy
 from tqdm import tqdm
 import itertools
 import dill
@@ -28,7 +29,8 @@ class Stacking:
 
     def test(self,tool_list,name1,name2):
         test_agent = Agent(tool_list)
-        test_data = self.data
+        # Create a deep copy to avoid modifying the original data
+        test_data = copy.deepcopy(self.data)
         score =0 
         if self.task in ['Molecule_Design', 'Molecule_captioning']:
             for i in tqdm(test_data):
