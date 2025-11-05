@@ -33,7 +33,7 @@ class Stacking:
         test_data = copy.deepcopy(self.data)
         score =0 
         if self.task in ['Molecule_Design', 'Molecule_captioning']:
-            for i in tqdm(test_data):
+            for index, i in enumerate(tqdm(test_data)):
                 smiles = i['SMILES']
                 description = i['description']
                 if self.task =='Molecule_Design':
@@ -42,7 +42,7 @@ class Stacking:
                 else:
                     query = self.query + smiles
                     reference = description
-                final_answer, response, history,all_tokens = test_agent._run(query,[],debug=self.debug)
+                final_answer, response, history,all_tokens = test_agent._run(query,[],debug=self.debug,index=index)
                 i['answer'] = final_answer
                 i['all_tokens'] = all_tokens
                 i['blue2'] = calculate_BLEU(final_answer,reference,2)
@@ -52,11 +52,11 @@ class Stacking:
             score = score/len(test_data)
             
         elif 'MolecularPropertyPrediction' in self.task:
-            for i in tqdm(test_data):
+            for index, i in enumerate(tqdm(test_data)):
                 smiles = i['SMILES']
                 gold_answer = i['gold_answer']
                 query = self.query + smiles
-                final_answer, response, history,all_tokens = test_agent._run(query,[],debug=self.debug)
+                final_answer, response, history,all_tokens = test_agent._run(query,[],debug=self.debug,index=index)
                 if "Yes" in final_answer:
                     final_answer = "Yes"
                 else:
@@ -70,11 +70,11 @@ class Stacking:
             score = accuracy_score(y_true, y_pred,zero_division=1.0)
 
         elif self.task=='ReactionPrediction':
-            for i in tqdm(test_data):
+            for index, i in enumerate(tqdm(test_data)):
                 smiles = i['SMILES']
                 reaction = i['reaction']
                 query = self.query + reaction
-                final_answer, response, history,all_tokens = test_agent._run(query,[],debug=self.debug)
+                final_answer, response, history,all_tokens = test_agent._run(query,[],debug=self.debug,index=index)
                 i['answer'] = final_answer
                 i['blue2'] = calculate_BLEU(final_answer,smiles,2)
                 i['all_tokens'] = all_tokens
