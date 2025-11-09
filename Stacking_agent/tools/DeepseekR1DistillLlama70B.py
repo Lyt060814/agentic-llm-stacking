@@ -1,7 +1,6 @@
 from openai import OpenAI
 from dotenv import load_dotenv
 import os
-import re
 from pathlib import Path
 
 env_path = Path(__file__).parent.parent / ".env"
@@ -9,35 +8,6 @@ load_dotenv(env_path)
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 if not OPENROUTER_API_KEY:
     raise ValueError("Please set your OPENROUTER_API_KEY in file .env")
-
-
-def extract_final_answer(text):
-    """
-    Extract the final answer from DeepSeek R1's reasoning output.
-    DeepSeek R1 often outputs answers in \\boxed{} format or as the last number.
-    """
-    # Try to find answer in \boxed{} format
-    boxed_match = re.search(r'\\boxed\{([^}]+)\}', text)
-    if boxed_match:
-        return boxed_match.group(1).strip()
-
-    # Try to find the last line that looks like an answer
-    lines = text.strip().split('\n')
-    for line in reversed(lines):
-        line = line.strip()
-        # Skip empty lines and lines that are just formatting
-        if not line or line in ['', '\\[', '\\]']:
-            continue
-        # If line is just a number or simple expression, use it
-        if re.match(r'^-?\d+\.?\d*$', line):
-            return line
-        # Try to extract number from the line
-        number_match = re.search(r'(?:is|=|:|answer)\s*([−-]?\d+\.?\d*)', line, re.IGNORECASE)
-        if number_match:
-            return number_match.group(1).replace('−', '-')
-
-    # If nothing found, return the original text
-    return text.strip()
 
 
 def get_deepseek_r1_distill_llama_70b(query):
@@ -50,16 +20,13 @@ def get_deepseek_r1_distill_llama_70b(query):
         completion = client.chat.completions.create(
             model="deepseek/deepseek-r1-distill-llama-70b:free",
             messages=[
-                {"role": "system", "content": "You are a mathematics problem solver. Output ONLY the final numerical answer or expression."},
-                {"role": "user", "content": query + "\n\nIMPORTANT: Output ONLY the final answer. No explanation, no reasoning, just the answer itself."}
+                {"role": "system", "content": "You are a helpful assistant. Note: Please only output the final answer, no other information and explaination."},
+                {"role": "user", "content": query + "\nNote: Please only output the final answer, no other information and explaination."}
             ],
             stream=False
         )
 
-        response_text = completion.choices[0].message.content.strip()
-        # Extract final answer from reasoning output
-        final_answer = extract_final_answer(response_text)
-        return final_answer
+        return completion.choices[0].message.content
 
     except Exception as e:
         print(f"Error calling OpenRouter API for DeepSeek R1 Distill Llama 70B: {e}")
