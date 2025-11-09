@@ -20,10 +20,11 @@ def get_qwen3_32b(query):
         completion = client.chat.completions.create(
             model="qwen/qwen3-32b",
             messages=[
-                {"role": "system", "content": "You are a helpful assistant. Note: Please only output the final answer, no other information and explaination."},
-                {"role": "user", "content": query + "\nNote: Please only output the final answer, no other information and explaination."}
+                {"role": "system", "content": "You are a helpful assistant."},
+                {"role": "user", "content": query}
             ],
-            stream=False
+            stream=False,
+            max_tokens=4096
         )
 
         return completion.choices[0].message.content

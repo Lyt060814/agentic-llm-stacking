@@ -114,15 +114,92 @@ def test(query:str):
     """
     return query
 
+def normalize_answer(text: str) -> str:
+    """
+    Normalize answer text for comparison by:
+    1. Converting to lowercase
+    2. Removing surrounding whitespace
+    3. Extracting content from \boxed{}, $...$ wrappers
+    4. Removing all whitespace
+    5. Normalizing LaTeX commands (frac, dfrac, tfrac)
+    6. Removing LaTeX spacing commands (\!, \,, \:, \;)
+    7. Removing commas from numbers
+    8. Normalizing leading zeros (e.g., .001 vs 0.001)
+    """
+    import re
+
+    if not text:
+        return ""
+
+    # Convert to lowercase and strip
+    text = text.lower().strip()
+
+    # Extract from \boxed{...} - use recursive matching for nested braces
+    if r'\boxed{' in text:
+        start = text.find(r'\boxed{')
+        if start != -1:
+            # Count braces to find the matching closing brace
+            count = 0
+            i = start + 7  # len(r'\boxed{') = 7
+            while i < len(text):
+                if text[i] == '{':
+                    count += 1
+                elif text[i] == '}':
+                    if count == 0:
+                        # Found matching closing brace
+                        text = text[start + 7:i]
+                        break
+                    count -= 1
+                i += 1
+
+    # Remove surrounding $ signs
+    text = text.strip('$').strip()
+
+    # Remove LaTeX spacing commands
+    text = re.sub(r'\\[!,;:]', '', text)
+
+    # Normalize frac commands: \dfrac, \tfrac, \frac all become \frac
+    text = re.sub(r'\\[dt]?frac', r'\\frac', text)
+
+    # Remove all whitespace (spaces, tabs, newlines)
+    text = re.sub(r'\s+', '', text)
+
+    # Remove commas from numbers (e.g., "10,080" -> "10080")
+    text = re.sub(r'(\d),(\d)', r'\1\2', text)
+
+    # Normalize leading zeros: .001 -> 0.001
+    text = re.sub(r'(?<!\d)\.(\d)', r'0.\1', text)
+
+    # Remove text{} wrapper
+    text = re.sub(r'\\text\{([^}]*)\}', r'\1', text)
+
+    # Remove all curly braces (handles cases like \frac{4}{3} vs \frac43)
+    text = text.replace('{', '').replace('}', '')
+
+    return text
+
+
 def calculate_exact(str1: str, str2: str, normalize: bool = True):
-    if not str1 and not str2: 
+    """
+    Calculate exact match between two strings with optional normalization.
+
+    Args:
+        str1: First string (typically model prediction)
+        str2: Second string (typically gold answer)
+        normalize: If True, apply normalization before comparison
+
+    Returns:
+        1.0 if strings match, 0.0 otherwise
+    """
+    if not str1 and not str2:
         return 1.0
-    if not str1 or not str2:  
+    if not str1 or not str2:
         return 0.0
 
     if normalize:
-        str1 = str1.lower().strip()
-        str2 = str2.lower().strip()
+        str1 = normalize_answer(str1)
+        str2 = normalize_answer(str2)
+
     return 1.0 if str1 == str2 else 0.0
 
 def calculate_dis(s1, s2):

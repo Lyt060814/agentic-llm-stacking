@@ -20,8 +20,8 @@ def get_deepseek_r1_distill_llama_70b(query):
         completion = client.chat.completions.create(
             model="deepseek/deepseek-r1-distill-llama-70b",
             messages=[
-                {"role": "system", "content": "You are a helpful assistant. Note: Please only output the final answer, no other information and explaination."},
-                {"role": "user", "content": query + "\nNote: Please only output the final answer, no other information and explaination."}
+                {"role": "system", "content": "You are a helpful assistant."},
+                {"role": "user", "content": query}
             ],
             stream=False
         )
