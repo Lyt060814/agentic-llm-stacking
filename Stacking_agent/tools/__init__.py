@@ -13,3 +13,4 @@ from .llama import Llama
 from .deepseek import Deepseek
 from .Chemformer import Chemformer
 from .ChemDFM import ChemDFM
+from .DeepseekR1DistillLlama70B import DeepseekR1DistillLlama70B
