@@ -15,7 +15,7 @@ if not OPENROUTER_API_KEY:
 
 
 class ChatModel():
-    def __init__(self, model="openai/gpt-4o", temperature=0.7):
+    def __init__(self, model="meta-llama/llama-3.3-70b-instruct:free", temperature=0.7):
         self.model = model
         self.temperature = temperature
         self.api_key = OPENROUTER_API_KEY
