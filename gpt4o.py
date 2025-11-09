@@ -31,11 +31,11 @@ if not OPENAI_BASE_URL:
 
 def get_gpt4o_response(query: str, model: str = "gpt-4o", temperature: float = 0.7) -> tuple:
     """
-    Get response from GPT-4o via OpenRouter API.
+    Get response from GPT-4o via OpenAI API.
 
     Args:
         query: The question to ask
-        model: Model name (default: openai/gpt-4o)
+        model: Model name (default: gpt-4o)
         temperature: Sampling temperature
 
     Returns:

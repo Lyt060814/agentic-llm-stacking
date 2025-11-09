@@ -27,6 +27,7 @@ class ToolGenerator:
             'Deepseek':'Deepseek()',
             'Chemformer':'Chemformer()',
             'DeepseekR1DistillLlama70B':'DeepseekR1DistillLlama70B()',
+            'Qwen25_72B':'Qwen25_72B()',
         }
 
     def parse_tool_string(self, tool_str: str) -> List[str]:
