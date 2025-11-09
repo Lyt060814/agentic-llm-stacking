@@ -48,7 +48,25 @@ class Stacking:
                 i['blue2'] = calculate_BLEU(final_answer,reference,2)
                 time.sleep(5)
                 score += i['blue2']
-            
+
+            score = score/len(test_data)
+
+        elif self.task == 'MATH-500':
+            for index, i in enumerate(tqdm(test_data)):
+                problem = i['problem']
+                gold_answer = i['answer']
+                # Save gold answer for evaluation
+                i['gold_answer'] = gold_answer
+                query = self.query + problem
+                final_answer, response, history,all_tokens = test_agent._run(query,[],debug=self.debug,index=index)
+                # Save to "answer" for Agent_tool caching mechanism
+                i['answer'] = final_answer
+                i['all_tokens'] = all_tokens
+                exact_match = calculate_exact(final_answer, gold_answer)
+                i['exact_match'] = exact_match
+                time.sleep(5)
+                score += exact_match
+
             score = score/len(test_data)
             
         elif 'MolecularPropertyPrediction' in self.task:

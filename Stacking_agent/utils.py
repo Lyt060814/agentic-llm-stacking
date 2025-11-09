@@ -219,6 +219,8 @@ def task2query(task:str):
         query="Question: Please try to infer the SMILES of this molecule:\nDescription:"
     elif task == "Molecule_captioning":
         query= "Given the molecular SMILES, your task is to provide the detailed description of the molecule. Please strictly follow the format (The molecule is ...), no other information can be provided.\nMolecule SMILES: "
+    elif task == "MATH-500":
+        query = "Solve the following mathematics problem. Provide only the final answer without showing work or explanation.\nProblem: "
     elif 'MolecularPropertyPrediction' in task:
         task_name = task.split('_')[1].strip()
         if task_name == 'bace':

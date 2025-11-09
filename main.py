@@ -170,6 +170,49 @@ def main():
         print(f"rouge_L: {calculate_avg(test_data,'rouge_L')}")
         print(f"meteor: {calculate_avg(test_data,'meteor')}")
 
+    elif task == 'MATH-500':
+        if not no_train:
+            with open(f'./Dataset/MATH-500/train.json','r',encoding='utf-8') as f:
+                train_data = json.load(f)
+            result,_ = Stacking(tools=tools, top_n=topN, tool_number=tool_number,train_data=train_data,
+                                train_data_number=train_data_number,task=task,query=task_query)._run()
+            final_agent,wo = generator.generate(result[0]['tool'])
+            print('\n\033[31m ----Final Results---- \033[0m\n')
+            print(f"\033[34m The best performing task on the training set is {result[0]['tool']} , with a score of {result[0]['score']} . Next, we run it on the {task} task test set. \033[0m")
+
+        with open('./Dataset/MATH-500/test.json','r',encoding='utf-8') as f:
+            test_data = json.load(f)
+        # Ensure result directory exists
+        os.makedirs(f"./Result/Stacking/{task}", exist_ok=True)
+        for i in tqdm(test_data):
+            start_time = time.time()
+            problem = i['problem']
+            answer = i['answer']
+            query = task_query + problem
+            if not wo:
+                final_answer,all_tokens= final_agent.test_run(query,debug=debug)
+            else:
+                final_answer,all_tokens = final_agent.wo_run(query)
+
+            end_time = time.time()
+            i['model_answer'] = final_answer
+            i['all_tokens'] = all_tokens
+            i['time']=round(end_time - start_time, 3)
+            exact_match = calculate_exact(final_answer, answer)
+            print('Final answer: ' + final_answer)
+            print('Exact Match: ' + str(exact_match))
+            i['exact_match'] = exact_match
+            time.sleep(5)
+            score += exact_match
+            try:
+                with open(f"./Result/Stacking/{task}/{result[0]['tool']}_{topN}_{tool_number}_{train_data_number}.json",'w',encoding='utf-8') as f:
+                    json.dump(test_data,f,ensure_ascii=False,indent=4)
+            except:
+                with open(f"./Result/Stacking/{task}/{str(test_agent)}_{topN}_{tool_number}_{train_data_number}.json",'w',encoding='utf-8') as f:
+                    json.dump(test_data,f,ensure_ascii=False,indent=4)
+        final_score = score/len(test_data)
+        print(f"Exact Match Accuracy: {final_score}")
+
     elif "MolecularPropertyPrediction" in task:
         task_name = task.split('_')[1]
         UniMol.set_task(task_name)
