@@ -180,25 +180,14 @@ def normalize_answer(text: str) -> str:
 
 
 def calculate_exact(str1: str, str2: str, normalize: bool = True):
-    """
-    Calculate exact match between two strings with optional normalization.
-
-    Args:
-        str1: First string (typically model prediction)
-        str2: Second string (typically gold answer)
-        normalize: If True, apply normalization before comparison
-
-    Returns:
-        1.0 if strings match, 0.0 otherwise
-    """
     if not str1 and not str2:
         return 1.0
     if not str1 or not str2:
         return 0.0
 
     if normalize:
-        str1 = normalize_answer(str1)
-        str2 = normalize_answer(str2)
+        str1 = str1.lower().strip()
+        str2 = str2.lower().strip()
 
     return 1.0 if str1 == str2 else 0.0
 
