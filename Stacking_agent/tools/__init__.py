@@ -15,3 +15,5 @@ from .Chemformer import Chemformer
 from .ChemDFM import ChemDFM
 from .DeepseekR1DistillLlama70B import DeepseekR1DistillLlama70B
 from .Qwen25_72B import Qwen25_72B
+from .Llama33_70B import Llama33_70B
+from .DeepseekR1DistillQwen32B import DeepseekR1DistillQwen32B
