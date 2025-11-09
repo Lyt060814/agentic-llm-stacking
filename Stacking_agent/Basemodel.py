@@ -46,6 +46,13 @@ class ChatModel():
                 model=self.model,
                 messages=messages,
                 temperature=self.temperature,
+                extra_body={
+                    "provider": {
+                        "order": ["deepinfra"],
+                        "allow_fallbacks": True,
+                        "quantizations": ["fp8"]
+                    }
+                },
                 stop = stop_word
             )
         except Exception as e:

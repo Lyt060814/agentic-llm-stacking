@@ -24,7 +24,13 @@ def get_qwen3_32b(query):
                 {"role": "user", "content": query}
             ],
             stream=False,
-            max_tokens=4096
+            extra_body={
+                "provider": {
+                    "order": ["deepinfra"],
+                    "allow_fallbacks": True,
+                    "quantizations": ["fp8"]
+                }
+            }
         )
 
         return completion.choices[0].message.content

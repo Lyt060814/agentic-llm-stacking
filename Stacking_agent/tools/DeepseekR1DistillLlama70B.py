@@ -23,7 +23,14 @@ def get_deepseek_r1_distill_llama_70b(query):
                 {"role": "system", "content": "You are a helpful assistant."},
                 {"role": "user", "content": query}
             ],
-            stream=False
+            stream=False,
+            extra_body={
+                "provider": {
+                    "order": ["deepinfra"],
+                    "allow_fallbacks": True,
+                    "quantizations": ["fp8"]
+                }
+            }
         )
 
         return completion.choices[0].message.content
