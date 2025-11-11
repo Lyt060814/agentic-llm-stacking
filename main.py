@@ -218,6 +218,90 @@ def main():
         final_score = score/len(test_data)
         print(f"Exact Match Accuracy: {final_score}")
 
+    elif task == 'GPQA':
+        if not no_train:
+            with open(f'./Dataset/GPQA/train.json','r',encoding='utf-8') as f:
+                train_data = json.load(f)
+            result,_ = Stacking(tools=tools, top_n=topN, tool_number=tool_number,train_data=train_data,
+                                train_data_number=train_data_number,task=task,query=task_query)._run()
+            final_agent,wo = generator.generate(result[0]['tool'])
+            print('\n\033[31m ----Final Results---- \033[0m\n')
+            print(f"\033[34m The best performing task on the training set is {result[0]['tool']} , with a score of {result[0]['score']} . Next, we run it on the {task} task test set. \033[0m")
+
+        with open('./Dataset/GPQA/test.json','r',encoding='utf-8') as f:
+            test_data = json.load(f)
+        # Ensure result directory exists
+        os.makedirs(f"./Result/Stacking/{task}", exist_ok=True)
+
+        # Letter to index mapping
+        LETTER_TO_INDEX = {"A": 0, "B": 1, "C": 2, "D": 3}
+
+        for i in tqdm(test_data):
+            start_time = time.time()
+            question = i['question']
+            correct_index = i['correct_index']
+
+            # Build query with question and choices
+            if not wo:
+                query = task_query["query_template_agent"].format(
+                    Question=question,
+                    ChoiceA=i['choice1'],
+                    ChoiceB=i['choice2'],
+                    ChoiceC=i['choice3'],
+                    ChoiceD=i['choice4']
+                )
+                final_answer,all_tokens= final_agent.test_run(query,debug=debug)
+            else:
+                query = task_query["query_template_tool"].format(
+                    Question=question,
+                    ChoiceA=i['choice1'],
+                    ChoiceB=i['choice2'],
+                    ChoiceC=i['choice3'],
+                    ChoiceD=i['choice4']
+                )
+                final_answer,all_tokens = final_agent.wo_run(query)
+
+            end_time = time.time()
+            i['model_answer'] = final_answer
+            i['all_tokens'] = all_tokens
+            i['time']=round(end_time - start_time, 3)
+
+            # Extract answer using pattern
+            match = re.search(task_query["answer_pattern"], final_answer)
+            extracted_answer = match.group(1).strip() if match else None
+            i["extracted_answer"] = extracted_answer
+
+            # Convert extracted answer to index (handle both letter and full text)
+            predicted_index = None
+            if extracted_answer:
+                # Remove parentheses and markdown asterisks: "Answer: (D)" -> "Answer: D", "**Answer: C**" -> "Answer: C"
+                extracted_answer_clean = extracted_answer.replace('(', '').replace(')', '').replace('*', '').strip()
+
+                # Try to extract letter (A/B/C/D) from answer - case insensitive
+                letter_match = re.search(r'\b([A-Da-d])\b', extracted_answer_clean)
+                if letter_match:
+                    predicted_index = LETTER_TO_INDEX.get(letter_match.group(1).upper())
+
+            # Calculate exact match
+            exact_match = 1.0 if predicted_index == correct_index else 0.0
+            print(f'Extracted answer: {extracted_answer or "N/A"}')
+            print(f'Predicted index: {predicted_index}, Correct index: {correct_index}')
+            print(f'Exact Match: {exact_match}')
+            i['predicted_index'] = predicted_index
+            i['exact_match'] = exact_match
+            time.sleep(5)
+            score += exact_match
+
+            try:
+                with open(f"./Result/Stacking/{task}/{result[0]['tool']}_{topN}_{tool_number}_{train_data_number}.json",'w',encoding='utf-8') as f:
+                    json.dump(test_data,f,ensure_ascii=False,indent=4)
+            except:
+                with open(f"./Result/Stacking/{task}/{str(test_agent)}_{topN}_{tool_number}_{train_data_number}.json",'w',encoding='utf-8') as f:
+                    json.dump(test_data,f,ensure_ascii=False,indent=4)
+
+        final_score = score/len(test_data)
+        print(f"Exact Match Accuracy: {final_score}")
+
     elif "MolecularPropertyPrediction" in task:
         task_name = task.split('_')[1]
         UniMol.set_task(task_name)
