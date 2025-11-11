@@ -22,7 +22,7 @@ Observation: the result of the action
 ... (this Thought/Action/Action Input/Observation can be repeated multiple times)
 
 Thought: I now know the final answer
-Final Answer: the final answer to the original input question, Noth that Please stated 'Final Answer:' before answering the question , NO OTHER INFORMATION or EXPAINATION!
+Final Answer: the final answer to the original input question, Noth that Please stated 'Final Answer:' before answering the question.
 
 ### Begin! Utilize the results returned by this tool as much as possible!
 """
