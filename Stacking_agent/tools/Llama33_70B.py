@@ -20,10 +20,17 @@ def get_llama33_70b(query):
         completion = client.chat.completions.create(
             model="meta-llama/llama-3.3-70b-instruct",
             messages=[
-                {"role": "system", "content": "You are a helpful assistant. Note: Please only output the final answer, no other information and explaination."},
-                {"role": "user", "content": query + "\nNote: Please only output the final answer, no other information and explaination."}
+                {"role": "system", "content": "You are a helpful assistant."},
+                {"role": "user", "content": query}
             ],
-            stream=False
+            stream=False,
+            extra_body={
+                "provider": {
+                    "order": ["deepinfra"],
+                    "allow_fallbacks": True,
+                    "quantizations": ["fp8"]
+                }
+            }
         )
 
         return completion.choices[0].message.content
@@ -35,7 +42,7 @@ def get_llama33_70b(query):
 
 class Llama33_70B():
     name: str = "Llama33_70B"
-    description: str = "Input the question, returns answers using Llama 3.3 70B Instruct model. Note: Please only output the final answer, no other information and explanation."
+    description: str = "Input the question, returns answers using Llama 3.3 70B Instruct model."
 
     def __init__(self, **tool_args):
         super(Llama33_70B, self).__init__()

@@ -15,6 +15,12 @@ from .Chemformer import Chemformer
 from .ChemDFM import ChemDFM
 from .DeepseekR1DistillLlama70B import DeepseekR1DistillLlama70B
 from .Qwen25_72B import Qwen25_72B
+from .Qwen25_7B import Qwen25_7B
 from .Llama33_70B import Llama33_70B
 from .DeepseekR1DistillQwen32B import DeepseekR1DistillQwen32B
+from .DeepseekR1DistillQwen7B import DeepseekR1DistillQwen7B
 from .Qwen3_32B import Qwen3_32B
+from .GLM4_9B import GLM4_9B
+from .Qwen25Coder7B import Qwen25Coder7B
+from .Llama31_8B import Llama31_8B
+from .Gemma3_12B import Gemma3_12B

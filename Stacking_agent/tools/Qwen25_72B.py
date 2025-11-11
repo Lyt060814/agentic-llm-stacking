@@ -20,8 +20,8 @@ def get_qwen25_72b(query):
         completion = client.chat.completions.create(
             model="qwen/qwen-2.5-72b-instruct",
             messages=[
-                {"role": "system", "content": "You are a helpful assistant. Note: Please only output the final answer, no other information and explaination."},
-                {"role": "user", "content": query + "\nNote: Please only output the final answer, no other information and explaination."}
+                {"role": "system", "content": "You are a helpful assistant."},
+                {"role": "user", "content": query}
             ],
             stream=False
         )
