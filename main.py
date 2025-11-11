@@ -58,6 +58,7 @@ def main():
     task_query,task_description = task2query(task)
     Agent_tool.set_description(task_description)
     Agent_tool.set_task_name(task)
+    Agent_tool.set_task_query(task_query)
     generator = ToolGenerator()
     if no_train:
         final_agent,wo = generator.generate(test_agent)
@@ -188,18 +189,22 @@ def main():
             start_time = time.time()
             problem = i['problem']
             answer = i['answer']
-            query = task_query + problem
             if not wo:
+                query = task_query["query_template_agent"].format(Question=problem)
                 final_answer,all_tokens= final_agent.test_run(query,debug=debug)
             else:
+                query = task_query["query_template_tool"].format(Question=problem)
                 final_answer,all_tokens = final_agent.wo_run(query)
 
             end_time = time.time()
             i['model_answer'] = final_answer
             i['all_tokens'] = all_tokens
             i['time']=round(end_time - start_time, 3)
-            exact_match = calculate_exact(final_answer, answer)
-            print('Final answer: ' + final_answer)
+            match = re.search(task_query["answer_pattern"], final_answer)
+            extracted_answer = match.group(1) if match else None
+            i["extracted_answer"] = extracted_answer
+            exact_match = 1.0 if llm_as_a_judge(answer, extracted_answer) else 0.0
+            print('Final answer: ' + (extracted_answer or "N/A"))
             print('Exact Match: ' + str(exact_match))
             i['exact_match'] = exact_match
             time.sleep(5)

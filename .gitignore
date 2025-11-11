@@ -7,3 +7,4 @@ CLAUDE.md
 Stacking_agent/tools/pretrained_models/
 test/
 offload_weights/
+log/

@@ -5,6 +5,7 @@ import random
 import json
 import time
 import copy
+import re
 from tqdm import tqdm
 import concurrent.futures
 from sklearn.metrics import f1_score
@@ -69,18 +70,22 @@ class Warmup:
                 gold_answer = i["answer"]
                 # Save gold answer for evaluation
                 i["gold_answer"] = gold_answer
-                query = self.task_query + problem
 
                 if wo_agent:
+                    query = self.task_query["query_template_tool"].format(Question=problem)
                     final_answer,all_tokens = tool[0].wo_run(query)
                     agent = tool[0]
                 else:
+                    query = self.task_query["query_template_agent"].format(Question=problem)
                     final_answer, response, history,all_tokens = agent._run(query,[],debug=self.debug,index=index)
                 # Save to "answer" for Agent_tool caching mechanism
                 i["answer"] = final_answer
                 i['all_tokens'] = all_tokens
+                match = re.search(self.task_query["answer_pattern"], final_answer)
+                extracted_answer = match.group(1) if match else None
+                i["extracted_answer"] = extracted_answer
 
-                exact_match = calculate_exact(final_answer, gold_answer)
+                exact_match = 1.0 if llm_as_a_judge(gold_answer, extracted_answer) else 0.0
                 i["exact_match"] = exact_match
                 score += exact_match
                 time.sleep(5)

@@ -57,10 +57,17 @@ class ChatModel():
             )
         except Exception as e:
             print(e)
-            return "Run Again",history
-        total_tokens =0
-        total_tokens = response.usage.total_tokens
-        response = response.choices[0].message.content
+            return "Run Again",0
+
+        # Safely extract tokens and content
+        try:
+            total_tokens = response.usage.total_tokens if response.usage else 0
+            response_content = response.choices[0].message.content
+        except (AttributeError, IndexError) as e:
+            print(f"Error extracting response data: {e}")
+            return "Run Again",0
+
+        response = response_content
             
         history.append({"role": "assistant", "content": response})
         try:

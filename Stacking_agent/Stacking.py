@@ -1,6 +1,6 @@
 from .warmup import *
 from .agent import Agent
-from .utils import calculate_BLEU,sorted_tools
+from .utils import calculate_BLEU,sorted_tools,llm_as_a_judge
 from .tools import *
 import random
 import json
@@ -15,14 +15,24 @@ from sklearn.metrics import f1_score
 from sklearn.metrics import roc_curve, auc
 
 class Stacking:
-    def __init__(self,tools:list,top_n:int,tool_number=2,train_data=[],train_data_number=10,task="",query=""):
+    def __init__(self,tools:list,top_n:int,tool_number=2,train_data=[],train_data_number=10,task="",query="",warm_result=None):
         self.all_tools = tools
         self.tool_number = tool_number
         self.task = task
         self.query = query
-        self.Warmup = Warmup(self.all_tools,tool_number=self.tool_number,data=train_data,train_data_number=train_data_number,task=self.task,query=self.query)
-        self.data = self.Warmup.sample_data
-        self.warmup = sorted_tools(self.Warmup._run())
+
+        # If warm_result is provided, skip warmup phase
+        if warm_result is not None:
+            print("Using provided warmup results, skipping warmup phase...")
+            self.warmup = sorted_tools(warm_result)
+            # Sample training data for consistency
+            import random
+            self.data = random.sample(train_data, train_data_number) if train_data else []
+        else:
+            # Run warmup phase normally
+            self.Warmup = Warmup(self.all_tools,tool_number=self.tool_number,data=train_data,train_data_number=train_data_number,task=self.task,query=self.query)
+            self.data = self.Warmup.sample_data
+            self.warmup = sorted_tools(self.Warmup._run())
         self.top_n = top_n
         self.debug = False
 
@@ -57,12 +67,15 @@ class Stacking:
                 gold_answer = i['answer']
                 # Save gold answer for evaluation
                 i['gold_answer'] = gold_answer
-                query = self.query + problem
+                query = self.query["query_template_agent"].format(Question=problem)
                 final_answer, response, history,all_tokens = test_agent._run(query,[],debug=self.debug,index=index)
                 # Save to "answer" for Agent_tool caching mechanism
                 i['answer'] = final_answer
                 i['all_tokens'] = all_tokens
-                exact_match = calculate_exact(final_answer, gold_answer)
+                match = re.search(self.query["answer_pattern"], final_answer)
+                extracted_answer = match.group(1) if match else None
+                i["extracted_answer"] = extracted_answer
+                exact_match = 1.0 if llm_as_a_judge(gold_answer, extracted_answer) else 0.0
                 i['exact_match'] = exact_match
                 time.sleep(5)
                 score += exact_match
@@ -159,6 +172,7 @@ class Stacking:
             print(f"The score for the current stacking tool combination is: {blue2}")
         result_list = sorted_tools(result_list)
         return result_list
+
     def _run(self):
         tool_list = self.all_tools
         warmup_result_list = self.warmup
@@ -185,6 +199,12 @@ class Stacking:
                 result_list = self.one_Stacking(last_result_list)
                 
             layer +=1
+
+            # Check if result_list is empty (no valid combinations)
+            if not result_list:
+                print(f'No valid tool combinations found at layer {layer}. Stacking ends.')
+                result_list = sorted_tools(last_result_list)
+                break
 
             if result_list[0]['score'] <= top_score:
                 print(f'The stacking score of the {layer} is lower than the highest score of the previous layer, and the stacking ends.')

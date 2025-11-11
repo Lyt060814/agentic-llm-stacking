@@ -28,15 +28,22 @@ class ToolGenerator:
             'Chemformer':'Chemformer()',
             'DeepseekR1DistillLlama70B':'DeepseekR1DistillLlama70B()',
             'Qwen25_72B':'Qwen25_72B()',
+            'Qwen25_7B':'Qwen25_7B()',
             'Llama33_70B':'Llama33_70B()',
             'DeepseekR1DistillQwen32B':'DeepseekR1DistillQwen32B()',
+            'DeepseekR1DistillQwen7B':'DeepseekR1DistillQwen7B()',
             'Qwen3_32B':'Qwen3_32B()',
+            'GLM4_9B':'GLM4_9B()',
+            'Qwen25Coder7B':'Qwen25Coder7B()',
+            'Llama31_8B':'Llama31_8B()',
+            'Gemma3_12B':'Gemma3_12B()',
         }
 
     def parse_tool_string(self, tool_str: str) -> List[str]:
         if '_' not in tool_str:
             return [tool_str, '0']
-        return tool_str.split('_')
+        # Use rsplit to split only the last underscore (for tool names with underscores)
+        return tool_str.rsplit('_', 1)
 
     def generate_single_tool(self, tool_spec: str) -> List[str]:
         tool_name, level = self.parse_tool_string(tool_spec)

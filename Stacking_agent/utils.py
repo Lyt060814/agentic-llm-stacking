@@ -14,6 +14,22 @@ import nltk
 from nltk.translate.meteor_score import meteor_score
 import random
 from sklearn.metrics import confusion_matrix, accuracy_score
+from openai import OpenAI
+from dotenv import load_dotenv
+from pathlib import Path
+import os
+import re
+
+# Load environment variables
+env_path = Path(__file__).parent.parent / ".env"
+load_dotenv(env_path)
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL")
+
+if not OPENAI_API_KEY:
+    raise ValueError("Please set your OPENAI_API_KEY in file .env")
+if not OPENAI_BASE_URL:
+    raise ValueError("Please set your OPENAI_BASE_URL in file .env")
 
 def function_to_json(func) -> dict:
     """
@@ -191,6 +207,84 @@ def calculate_exact(str1: str, str2: str, normalize: bool = True):
 
     return 1.0 if str1 == str2 else 0.0
 
+def llm_as_a_judge(expression1: str, expression2: str) -> bool:
+    client = OpenAI(
+        api_key=OPENAI_API_KEY,
+        base_url=OPENAI_BASE_URL,
+    )
+
+    EQUALITY_TEMPLATE = r"""
+Look at the following two expressions (answers to a math problem) and judge whether they are equivalent. Only perform trivial simplifications
+
+Examples:
+
+    Expression 1: $2x+3$
+    Expression 2: $3+2x$
+
+Yes
+
+    Expression 1: 3/2
+    Expression 2: 1.5
+
+Yes
+
+    Expression 1: $x^2+2x+1$
+    Expression 2: $y^2+2y+1$
+
+No
+
+    Expression 1: $x^2+2x+1$
+    Expression 2: $(x+1)^2$
+
+Yes
+
+    Expression 1: 3245/5
+    Expression 2: 649
+
+No
+(these are actually equal, don't mark them equivalent if you need to do nontrivial simplifications)
+
+    Expression 1: 2/(-3)
+    Expression 2: -2/3
+
+Yes
+(trivial simplifications are allowed)
+
+    Expression 1: 72 degrees
+    Expression 2: 72
+
+Yes
+(give benefit of the doubt to units)
+
+    Expression 1: 64
+    Expression 2: 64 square feet
+
+Yes
+(give benefit of the doubt to units)
+
+---
+
+YOUR TASK
+
+
+Respond with only "Yes" or "No" (without quotes). Do not include a rationale.
+
+    Expression 1: %(expression1)s
+    Expression 2: %(expression2)s
+""".strip()
+    prompt_content = EQUALITY_TEMPLATE % {"expression1": expression1, "expression2": expression2}
+
+    response = client.chat.completions.create(
+        model="gpt-4-turbo-preview",
+        messages=[
+            {"role": "user", "content": prompt_content}
+        ],
+        temperature=1.0
+    )
+    checker_response_text = response.choices[0].message.content
+
+    return checker_response_text.lower().strip() == "yes"
+
 def calculate_dis(s1, s2):
 
     m, n = len(s1), len(s2)
@@ -286,7 +380,26 @@ def task2query(task:str):
     elif task == "Molecule_captioning":
         query= "Given the molecular SMILES, your task is to provide the detailed description of the molecule. Please strictly follow the format (The molecule is ...), no other information can be provided.\nMolecule SMILES: "
     elif task == "MATH-500":
-        query = "Solve the following mathematics problem. Output ONLY the final numerical answer or expression (e.g., '42' or '\\frac{1}{2}'). NO explanations, NO units, NO additional text.\nProblem: "
+        QUERY_TEMPLATE_TOOL = """
+Solve the following math problem step by step. The last line of your response should be of the form Answer: $ANSWER (without quotes) where $ANSWER is the answer to the problem.
+
+{Question}
+
+Remember to put your answer on its own line after "Answer:", and you do not need to use a \\boxed command.
+""".strip()
+        QUERY_TEMPLATE_AGENT = """
+Solve the following math problem. Once you think you have finished and are going to output `Final Answer: $FINAL_ANSWER`, the $FINAL_ANSWER should include both the detailed solution and the single answer (usually number or expression). The last line of $FINAL_ANSWER should be of the form Answer: $ANSWER (without quotes) where $ANSWER is the single answer to the problem.
+
+{Question}
+
+Remember to put your answer on its own line after "Answer:", and you do not need to use a \\boxed command.
+""".strip()
+        ANSWER_PATTERN = r"(?i)Answer\s*:\s*([^\n]+)"
+        query = {
+            "query_template_tool": QUERY_TEMPLATE_TOOL,
+            "query_template_agent": QUERY_TEMPLATE_AGENT,
+            "answer_pattern": ANSWER_PATTERN,
+        }
     elif 'MolecularPropertyPrediction' in task:
         task_name = task.split('_')[1].strip()
         if task_name == 'bace':
