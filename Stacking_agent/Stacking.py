@@ -11,8 +11,28 @@ import itertools
 import dill
 import math
 import re
+import sys
+import os
 from sklearn.metrics import f1_score
 from sklearn.metrics import roc_curve, auc
+
+
+class Tee:
+    """Redirect stdout to both terminal and file"""
+    def __init__(self, filepath):
+        self.file = open(filepath, 'w', encoding='utf-8')
+        self.stdout = sys.stdout
+
+    def write(self, data):
+        self.file.write(data)
+        self.stdout.write(data)
+
+    def flush(self):
+        self.file.flush()
+        self.stdout.flush()
+
+    def close(self):
+        self.file.close()
 
 class Stacking:
     def __init__(self,tools:list,top_n:int,tool_number=2,train_data=[],train_data_number=10,task="",query="",warm_result=None):
@@ -81,7 +101,55 @@ class Stacking:
                 score += exact_match
 
             score = score/len(test_data)
-            
+
+        elif self.task == 'GPQA':
+            LETTER_TO_INDEX = {"A": 0, "B": 1, "C": 2, "D": 3}
+
+            for index, i in enumerate(tqdm(test_data)):
+                question = i['question']
+                correct_index = i['correct_index']
+                # Save gold answer for evaluation
+                i['gold_answer'] = correct_index
+
+                query = self.query["query_template_agent"].format(
+                    Question=question,
+                    ChoiceA=i['choice1'],
+                    ChoiceB=i['choice2'],
+                    ChoiceC=i['choice3'],
+                    ChoiceD=i['choice4']
+                )
+
+                final_answer, response, history,all_tokens = test_agent._run(query,[],debug=self.debug,index=index)
+
+                # Save to "answer" for Agent_tool caching mechanism
+                i['answer'] = final_answer
+                i['all_tokens'] = all_tokens
+
+                # Extract answer
+                match = re.search(self.query["answer_pattern"], final_answer)
+                extracted_answer = match.group(1).strip() if match else None
+
+                # Convert extracted answer to index
+                predicted_index = None
+                if extracted_answer:
+                    # Remove parentheses and markdown asterisks: "Answer: (D)" -> "Answer: D", "**Answer: C**" -> "Answer: C"
+                    extracted_answer_clean = extracted_answer.replace('(', '').replace(')', '').replace('*', '').strip()
+                    # Try to extract letter (A/B/C/D) from answer - case insensitive
+                    letter_match = re.search(r'\b([A-Da-d])\b', extracted_answer_clean)
+                    if letter_match:
+                        predicted_index = LETTER_TO_INDEX.get(letter_match.group(1).upper())
+
+                i["extracted_answer"] = extracted_answer
+                i["predicted_index"] = predicted_index
+
+                # Calculate exact match
+                exact_match = 1.0 if predicted_index == correct_index else 0.0
+                i['exact_match'] = exact_match
+                time.sleep(5)
+                score += exact_match
+
+            score = score/len(test_data)
+
         elif 'MolecularPropertyPrediction' in self.task:
             for index, i in enumerate(tqdm(test_data)):
                 smiles = i['SMILES']

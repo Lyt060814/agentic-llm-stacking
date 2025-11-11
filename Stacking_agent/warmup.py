@@ -91,6 +91,64 @@ class Warmup:
                 time.sleep(5)
             score = score/len(sample_data)
 
+        elif self.task == 'GPQA':
+            LETTER_TO_INDEX = {"A": 0, "B": 1, "C": 2, "D": 3}
+
+            for index,i in enumerate(sample_data):
+                question = i["question"]
+                correct_index = i["correct_index"]
+                # Save gold answer for evaluation
+                i["gold_answer"] = correct_index
+
+                if wo_agent:
+                    query = self.task_query["query_template_tool"].format(
+                        Question=question,
+                        ChoiceA=i['choice1'],
+                        ChoiceB=i['choice2'],
+                        ChoiceC=i['choice3'],
+                        ChoiceD=i['choice4']
+                    )
+                    final_answer,all_tokens = tool[0].wo_run(query)
+                    agent = tool[0]
+                else:
+                    query = self.task_query["query_template_agent"].format(
+                        Question=question,
+                        ChoiceA=i['choice1'],
+                        ChoiceB=i['choice2'],
+                        ChoiceC=i['choice3'],
+                        ChoiceD=i['choice4']
+                    )
+                    final_answer, response, history,all_tokens = agent._run(query,[],debug=self.debug,index=index)
+
+                # Save to "answer" for Agent_tool caching mechanism
+                i["answer"] = final_answer
+                i['all_tokens'] = all_tokens
+
+                # Extract answer
+                match = re.search(self.task_query["answer_pattern"], final_answer)
+                extracted_answer = match.group(1).strip() if match else None
+
+                # Convert extracted answer to index
+                predicted_index = None
+                if extracted_answer:
+                    # Remove parentheses and markdown asterisks: "Answer: (D)" -> "Answer: D", "**Answer: C**" -> "Answer: C"
+                    extracted_answer_clean = extracted_answer.replace('(', '').replace(')', '').replace('*', '').strip()
+                    # Try to extract letter (A/B/C/D) from answer - case insensitive
+                    letter_match = re.search(r'\b([A-Da-d])\b', extracted_answer_clean)
+                    if letter_match:
+                        predicted_index = LETTER_TO_INDEX.get(letter_match.group(1).upper())
+
+                i["extracted_answer"] = extracted_answer
+                i["predicted_index"] = predicted_index
+
+                # Calculate exact match
+                exact_match = 1.0 if predicted_index == correct_index else 0.0
+                i["exact_match"] = exact_match
+                score += exact_match
+                time.sleep(5)
+
+            score = score/len(sample_data)
+
         elif 'MolecularPropertyPrediction' in self.task:
             for index,i in enumerate(sample_data):
                 smiles = i["SMILES"]

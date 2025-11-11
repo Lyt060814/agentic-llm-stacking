@@ -42,15 +42,18 @@ class Tools:
             task_name = Agent_tool.task_name
             task_query = Agent_tool.task_query
 
-            # Check if already formatted (avoid double formatting)
-            if query.strip().startswith("Solve the following"):
-                return query
-
             if task_name == 'MATH-500':
+                if query.strip().startswith("Solve the following"):
+                    return query
                 if is_agent:
                     return task_query["query_template_agent"].format(Question=query)
                 else:
                     return task_query["query_template_tool"].format(Question=query)
+
+            elif task_name == 'GPQA':
+                formatted_query = "What is the correct answer to this question: \n\n" + query
+                formatted_query += "\nYour final response should include detailed solution." if is_agent else "\nYou should give step by step reasoning before you answer."
+                return formatted_query
             else:
                 return query
         except Exception:
@@ -78,7 +81,7 @@ class Tools:
         # Fallback to original logic for tools not in instances dict
         for tool in self.toolConfig:
             if tool["tool_name"] == tool_name:
-                tool_names = ("Molecule_Design", "Molecule_captioning", "MolecularPropertyPrediction","ReactionPrediction", "MATH-500")
+                tool_names = ("Molecule_Design", "Molecule_captioning", "MolecularPropertyPrediction","ReactionPrediction", "MATH-500", "GPQA")
                 if any(name in tool_name for name in tool_names):
                     tool_name = 'Agent_tool'
                     tool_args['next_n'] = False

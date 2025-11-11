@@ -400,6 +400,35 @@ Remember to put your answer on its own line after "Answer:", and you do not need
             "query_template_agent": QUERY_TEMPLATE_AGENT,
             "answer_pattern": ANSWER_PATTERN,
         }
+    elif task == "GPQA":
+        QUERY_TEMPLATE_TOOL = """What is the correct answer to this question: {Question}
+
+Choices:
+(A) {ChoiceA}
+(B) {ChoiceB}
+(C) {ChoiceC}
+(D) {ChoiceD}
+
+You should give step by step reasoning before you answer, and when you're ready to answer, please use the format Answer: $ANSWER (without quotes) where $ANSWER is the answer to the problem (A/B/C/D).
+""".strip()
+
+        QUERY_TEMPLATE_AGENT = """What is the correct answer to this question: {Question}
+
+Choices:
+(A) {ChoiceA}
+(B) {ChoiceB}
+(C) {ChoiceC}
+(D) {ChoiceD}
+
+Once you think you have finished and are going to output `Final Answer: $FINAL_ANSWER`, the $FINAL_ANSWER should include both the detailed solution and the single answer (A/B/C/D). The last line of $FINAL_ANSWER should be of the form Answer: $ANSWER (without quotes) where $ANSWER is the single answer to the problem (A/B/C/D).
+""".strip()
+        ANSWER_PATTERN = r"(?i)Answer\s*:\s*([^\n]+)"
+
+        query = {
+            "query_template_tool": QUERY_TEMPLATE_TOOL,
+            "query_template_agent": QUERY_TEMPLATE_AGENT,
+            "answer_pattern": ANSWER_PATTERN,
+        }
     elif 'MolecularPropertyPrediction' in task:
         task_name = task.split('_')[1].strip()
         if task_name == 'bace':
